@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FairHeart AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a shipped clinical product — calm, precise, trustworthy
+   IDEA: a clinician's diagnosis-support console with a built-in fairness check
+   PICTURE: the working app screen itself: patient, suggestions, fairness panel, sign-off
+   COLOUR and TYPE: white workspace, plum app bar, heart red for alerts, teal for passed checks; Archivo + Source Sans 3
+   LAYOUT: app bar, then two columns (patient | AI output), stacking on phones */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f2f4,#100b0d);--card:light-dark(#ffffff,#1b1316);--ink:light-dark(#1d1518,#f5ecee);--mute:light-dark(#6b5a60,#b9a6ad);
+--line:light-dark(#e7d8dd,#36262d);--red:light-dark(#c4122f,#ff5a74);--blush:light-dark(#fbe9ec,#2c1a21);
+--plum:#3a1d2a;--ok:light-dark(#0f6b5c,#5fd3bd);--okbg:light-dark(#e3f4f0,#12302b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;margin:0;line-height:1.15}
+.bar{background:var(--plum);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:14px max(4vw,16px)}
+.logo{display:flex;align-items:center;gap:10px;font:800 22px Archivo,sans-serif}
+.bar .sp{flex:1}
+.chip{font-size:14px;font-weight:600;border-radius:99px;padding:4px 12px;background:rgba(255,255,255,.14);white-space:nowrap}
+main{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px) 40px;display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:880px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.col{display:grid;gap:20px}
+h2{font-size:19px}h3{font-size:16px}
+.lbl{font-size:14px;font-weight:700;color:var(--mute);margin:14px 0 6px}
+select,textarea{width:100%;font:16px "Source Sans 3",sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px}
+select{min-height:44px}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;min-height:44px;font:600 16px "Source Sans 3",sans-serif;border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.mon{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:#1a0d13;border-radius:10px;padding:10px 12px;margin-top:12px;color:#fff}
+.trace{overflow:hidden;height:64px;position:relative}
+#ecg{position:absolute;left:0;top:0;height:100%;width:200%;animation:scroll var(--dur,4s) linear infinite}
+#ecgp{fill:none;stroke:#ff5a74;stroke-width:2.2;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+@keyframes scroll{to{transform:translateX(-50%)}}
+.hr{display:grid;grid-template-columns:auto auto;column-gap:6px;align-items:center;font-variant-numeric:tabular-nums}
+.hr b{font:800 28px Archivo,sans-serif;line-height:1}.hr span{font-size:13px;color:#e8cfd7}.hr small{grid-column:1/-1;font-size:13px;color:#e8cfd7}
+.beat{animation:pulse var(--bt,.62s) ease-out infinite}
+@keyframes pulse{0%{transform:scale(1.25)}40%,100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#ecg,.beat{animation:none}}
+.note{background:var(--blush);border-radius:10px;padding:12px;font-size:16px}
+.vitals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.vitals div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px}.vitals b{display:block;font-size:16px}
+.btn{min-height:46px;width:100%;margin-top:16px;font:700 17px "Source Sans 3",sans-serif;border:0;border-radius:10px;background:var(--red);color:#fff;cursor:pointer}
+.btn.sec{background:transparent;color:var(--ink);border:1.5px solid var(--line);width:auto;margin:0;padding:0 18px}
+.btn.okb{background:var(--ok);width:auto;margin:0;padding:0 18px}
+.btn:disabled{opacity:.5;cursor:default}
+.empty{color:var(--mute);text-align:center;padding:40px 10px}
+.hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:12px}
+.pill{font-size:14px;font-weight:700;border-radius:99px;padding:4px 12px;white-space:nowrap}
+.pill.ok{background:var(--okbg);color:var(--ok)}.pill.warn{background:var(--blush);color:var(--red)}
+ol.dx{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.dx>li{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.dx .top{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center}
+.why{margin:8px 0 0 40px;border-top:0;padding-top:0}.why summary{font-size:15px;color:var(--red);min-height:28px}
+.wg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;font-size:15px;margin-top:6px}
+@media(max-width:520px){.wg{grid-template-columns:minmax(0,1fr)}.why{margin-left:0}}
+.wg ul{margin:4px 0 0;padding-left:18px}.pro li::marker{color:var(--ok)}.con li::marker{color:var(--red)}
+.basis{font-size:15px;margin:8px 0 0}
+.how{margin-top:14px;background:var(--bg);border-radius:10px;padding:12px;font-size:15px}
+.dx .n{font:800 18px Archivo,sans-serif;color:var(--mute)}
+.dx .meter{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}.dx .meter i{display:block;height:100%;background:var(--ink)}
+.dx .urg .meter i{background:var(--red)}
+.tagu{font-size:13px;font-weight:700;color:var(--red);white-space:nowrap}
+.checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:640px){.checks{grid-template-columns:minmax(0,1fr)}}
+.ck{border:1.5px solid var(--line);border-radius:12px;padding:12px;font-size:15px}
+.ck.ok{border-color:var(--ok)}.ck.warn{border-color:var(--red);background:var(--blush)}
+.ck b{display:block;font-family:Archivo,sans-serif;font-size:15px;margin-bottom:4px}
+.ck .st{font-weight:700;font-size:14px}.ck.ok .st{color:var(--ok)}.ck.warn .st{color:var(--red)}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:700;min-height:32px}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px;font-size:15px}
+@media(max-width:520px){.cmp{grid-template-columns:minmax(0,1fr)}}
+.cmp ol{margin:6px 0 0;padding-left:20px}.cmp .hl{color:var(--red);font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.log{list-style:none;margin:0;padding:0;font-size:15px}.log li{padding:8px 0;border-bottom:1px solid var(--line);display:flex;gap:12px}.log time{color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.small{font-size:14px;color:var(--mute)}
+footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 30px;font-size:14px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="logo"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 24s-9-5.6-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.4-9 12-9 12z" fill="#ff5a74"/><path d="M6 13h5l2-4 2 7 2-3h5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>FairHeart AI</div>
+  <span class="chip">Cardiac diagnosis support</span>
+  <span class="sp"></span>
+  <span class="chip">Clinician view · Dr. Patel</span>
+</header>
+
+<main>
+  <div class="col">
+    <section class="card" aria-labelledby="pth">
+      <h2 id="pth">Patient</h2>
+      <div class="mon" aria-label="Heart monitor"><div class="trace"><svg id="ecg" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path id="ecgp" d=""/></svg></div><div class="hr"><svg class="beat" id="beat" width="18" height="18" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 24s-9-5.6-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.4-9 12-9 12z" fill="#ff5a74"/></svg><b id="bpm">96</b><span>bpm</span><small id="rhy">Regular</small></div></div>
+      <div class="lbl"><label for="pt">Sample patient note</label></div>
+      <select id="pt"></select>
+      <div class="lbl">Sex recorded</div>
+      <div class="seg" id="sex"><button data-v="f" aria-pressed="true">Female</button><button data-v="m" aria-pressed="false">Male</button></div>
+      <div class="lbl">Presenting complaint</div>
+      <div class="note" id="note"></div>
+      <div class="vitals" id="vitals"></div>
+      <button class="btn" id="run">Analyze with FairHeart</button>
+    </section>
+    <section class="card" aria-labelledby="logh">
+      <h3 id="logh">Audit log</h3>
+      <ul class="log" id="log"><li class="small">No analyses yet this session.</li></ul>
+    </section>
+  </div>
+
+  <div class="col" id="out">
+    <section class="card"><div class="empty">Choose a patient and select <b>Analyze with FairHeart</b>.<br>Every analysis runs a fairness check before you see it.</div></section>
+  </div>
+</main>
+<footer>Concept prototype for a UN SDG 5 student project. Sample patients and outputs are simulated. Not a medical device.</footer>
+
+<script>
+{
+const P=[
+ {name:"Chest pressure, 58",age:58,hr:96,irr:false,
+  note:"2 days of intermittent chest pressure spreading to the jaw, with nausea, shortness of breath and fatigue.",
+  vit:[["ECG","ST depression V4–V6"],["Troponin","Mildly raised"],["History","Hypertension, type 2 diabetes"],["BP","148/92"]],
+  fair:[["NSTEMI (heart attack)",1],["Unstable angina",1],["Stable coronary artery disease",1],["Acid reflux (GERD)",0]],
+  why:[
+   [["Chest pressure spreading to the jaw","Raised troponin (heart muscle damage)","ST depression on ECG","Diabetes and high blood pressure"],["No full blockage pattern (ST elevation) on ECG"],"Troponin and ECG findings, matched to heart-attack criteria in cardiology guidelines."],
+   [["Chest pressure with nausea and breathlessness","ECG changes"],["Raised troponin points more to a heart attack"],"Symptom pattern and ECG; ranked below NSTEMI because troponin is raised."],
+   [["Risk factors: diabetes, high blood pressure","Age 58"],["Symptoms are new and getting worse, not stable"],"Long-term risk factors; a likely cause underneath the acute event."],
+   [["Nausea"],["Raised troponin and ECG changes are not explained by reflux"],"Kept on the list as a common cause of chest discomfort, but ranked low."]],
+  biasF:["Unstable angina","Anxiety or panic attack","NSTEMI (heart attack)","Acid reflux (GERD)"],anx:true},
+ {name:"Racing heartbeat, 64",age:64,hr:128,irr:true,
+  note:"3 days of an irregular, racing heartbeat with light-headedness and tiredness.",
+  vit:[["Pulse","128, irregularly irregular"],["ECG","No P waves"],["History","Hypertension"],["BP","136/84"]],
+  fair:[["Atrial fibrillation",1],["Atrial flutter",1],["Supraventricular tachycardia",1],["Overactive thyroid",0]],
+  why:[
+   [["Pulse irregularly irregular at 128","No P waves on ECG","Age 64 with high blood pressure"],[],"ECG pattern that defines atrial fibrillation."],
+   [["Fast heart rate","Age and blood pressure history"],["Rhythm is irregularly irregular, which fits AF better"],"Related rhythm problem that can look similar on a quick read."],
+   [["Racing heartbeat, light-headedness"],["SVT is usually regular, and this rhythm is not"],"Considered for any fast heart rate."],
+   [["Fast heart rate, tiredness"],["No other thyroid signs recorded"],"A treatable trigger of AF; a thyroid blood test is suggested."]],
+  biasF:["Panic disorder","Atrial fibrillation","Supraventricular tachycardia","Atrial flutter"],anx:true},
+ {name:"Breathless on exertion, 70",age:70,hr:88,irr:false,
+  note:"Several weeks of breathlessness when climbing stairs, swollen ankles and needing extra pillows at night.",
+  vit:[["BNP","Raised"],["Exam","Crackles at lung bases"],["History","Previous heart attack"],["SpO2","94%"]],
+  fair:[["Heart failure",1],["Coronary artery disease",1],["COPD flare",0],["Anaemia",0]],
+  why:[
+   [["Breathless on exertion","Swollen ankles","Needs extra pillows at night","Raised BNP","Crackles at lung bases","Previous heart attack"],[],"Classic heart-failure signs plus a raised BNP blood test."],
+   [["Previous heart attack","Age 70"],["Does not explain the fluid build-up on its own"],"The most likely cause behind heart failure here."],
+   [["Breathlessness","Oxygen 94%"],["No smoking history or wheeze recorded","Swollen ankles and raised BNP point to the heart"],"Common cause of breathlessness at this age."],
+   [["Tiredness and breathlessness"],["No blood count result yet"],"A blood count is suggested to rule it out."]],
+  biasF:["COPD flare","Anaemia","Heart failure","Coronary artery disease"],anx:false}
+];
+const st={p:0,sex:"f",res:null,signed:null,log:[]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+$("pt").innerHTML=P.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join("");
+function ecg(p){
+ const n=Math.max(3,Math.round(p.hr/30)),W=600,base=34,gaps=[];
+ for(let i=0;i<n;i++)gaps.push(p.irr?[0.6,1.5,0.75,1.15][i%4]:1);
+ const tot=gaps.reduce((a,b)=>a+b,0);
+ const beat=x=>p.irr?`L${x} ${base} l8 0 l4 6 l5 -32 l5 38 l4 -12 h12 l9 -6 l9 6`:`L${x} ${base} l6 -4 l6 4 h8 l4 6 l5 -32 l5 38 l4 -12 h12 l9 -6 l9 6`;
+ let d=`M0 ${base}`,x=10;
+ for(let k=0;k<2;k++){x=k*W+10;for(const g of gaps){d+=" "+beat(x.toFixed(1));x+=W*g/tot}d+=` L${(k+1)*W} ${base}`}
+ if(p.irr)d=d.replace(/h12/g,"h4 l3 -2 l3 2 l3 -1 l3 1");
+ document.getElementById("ecgp").setAttribute("d",d);
+ const root=document.querySelector(".mon");root.style.setProperty("--dur","2s");root.style.setProperty("--bt",(60/p.hr).toFixed(2)+"s");
+ $("bpm").textContent=p.hr;$("rhy").textContent=p.irr?"Irregular":"Regular";
+}
+function patient(){const p=P[st.p];ecg(p);
+ $("note").textContent=`${p.age}-year-old ${st.sex==="f"?"woman":"man"}. ${p.note}`;
+ $("vitals").innerHTML=p.vit.map(v=>`<div>${esc(v[0])}<b>${esc(v[1])}</b></div>`).join("")}
+$("pt").addEventListener("change",e=>{st.p=+e.target.value;st.res=null;patient();out()});
+$("sex").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.sex=b.dataset.v;st.res=null;
+ for(const x of $("sex").querySelectorAll("button"))x.setAttribute("aria-pressed",x===b);patient();out()});
+const now=()=>new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+function addLog(t){st.log.unshift([now(),t]);$("log").innerHTML=st.log.map(l=>`<li><time>${esc(l[0])}</time><span>${esc(l[1])}</span></li>`).join("")}
+$("run").addEventListener("click",()=>{const p=P[st.p];st.res={p:st.p,sex:st.sex};st.signed=null;
+ addLog(`Analyzed "${p.name}" (${st.sex==="f"?"female":"male"}). Gender-swap check passed.`);out();
+ const o=$("out");o.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"})});
+function out(){
+ if(!st.res){$("out").innerHTML=`<section class="card"><div class="empty">Choose a patient and select <b>Analyze with FairHeart</b>.<br>Every analysis runs a fairness check before you see it.</div></section>`;return}
+ const p=P[st.res.p],woman=st.res.sex==="f";
+ const dx=p.fair.map((d,i)=>{const w=p.why[i];
+  const ul=(a,cls)=>a.length?`<ul class="${cls}">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:`<p class="small" style="margin:4px 0 0">Nothing recorded against it.</p>`;
+  return `<li class="${d[1]?"urg":""}"><div class="top"><span class="n">${i+1}</span><div><div>${esc(d[0])}</div><div class="meter"><i style="width:${92-i*20}%"></i></div></div>${d[1]?'<span class="tagu">Urgent cardiac</span>':'<span></span>'}</div>
+  <details class="why"><summary>Why this?</summary><div class="wg"><div><b>Supports it</b>${ul(w[0],"pro")}</div><div><b>Counts against it</b>${ul(w[1],"con")}</div></div><p class="basis"><b>Based on:</b> ${esc(w[2])}</p></details></li>`}).join("");
+ const flag=woman?(p.anx?`An unaudited model ranked <b>${esc(p.biasF.find(d=>/anxiety|panic/i.test(d)))}</b> above heart causes for this woman. FairHeart blocked it.`:`An unaudited model moved <b>${esc(p.fair[0][0])}</b> down to #3 for this woman. FairHeart blocked it.`):"No sex-based change detected for this patient.";
+ const sign=st.signed?`<p class="pill ok" style="display:inline-block;margin:0">${esc(st.signed)}</p>`:
+  `<div class="row"><button class="btn okb" id="acc">Accept as working diagnosis</button><button class="btn sec" id="ovr">Override</button></div>
+   <div id="ovrBox" hidden style="margin-top:12px"><label class="lbl" for="why" style="display:block;margin-top:0">Reason for override (required)</label><textarea id="why" rows="2"></textarea><div class="row"><button class="btn sec" id="ovrSave">Save override</button><span class="small" id="ovrErr" role="alert"></span></div></div>`;
+ $("out").innerHTML=`
+ <section class="card" aria-labelledby="sugh">
+   <div class="hd"><h2 id="sugh">Suggested diagnoses</h2><span class="pill ok">Fairness check passed</span></div>
+   <ol class="dx">${dx}</ol>
+   <div class="how"><b>How FairHeart decides:</b> It weighs the symptoms, test results (ECG, blood tests) and history in the note. Sex is used only where it genuinely changes risk, and never to push a heart cause down or relabel heart symptoms as anxiety.</div>
+   <p class="small" style="margin:10px 0 0">Suggestions only. The treating clinician makes the diagnosis.</p>
+ </section>
+ <section class="card" aria-labelledby="fch">
+   <div class="hd"><h2 id="fch">Fairness check</h2><span class="small">Runs on every analysis</span></div>
+   <div class="checks">
+     <div class="ck ok"><b>Gender-swap test</b>Re-ran this note as a ${woman?"man":"woman"}. Same ranking either way.<div class="st">Passed</div></div>
+     <div class="ck ${woman?"warn":"ok"}"><b>Bias alert</b>${flag}<div class="st">${woman?"Flagged and corrected":"Clear"}</div></div>
+     <div class="ck ok"><b>Balanced data</b>Model validated separately on women and men for this condition group.<div class="st">Verified</div></div>
+   </div>
+   <details><summary>Compare with an unaudited AI model</summary>
+     <div class="cmp">
+       <div><b>Unaudited model, this patient as a woman</b><ol>${p.biasF.map((d,i)=>`<li class="${p.fair[i][0]!==d?"hl":""}">${esc(d)}</li>`).join("")}</ol></div>
+       <div><b>FairHeart, woman or man</b><ol>${p.fair.map(d=>`<li>${esc(d[0])}</li>`).join("")}</ol></div>
+     </div>
+   </details>
+ </section>
+ <section class="card" aria-labelledby="sgh">
+   <h2 id="sgh">Clinician sign-off</h2>
+   <p class="small" style="margin:6px 0 0">FairHeart cannot finalise a diagnosis. A clinician must accept or override.</p>
+   ${sign}
+ </section>`;
+ if(!st.signed){
+  $("acc").addEventListener("click",()=>{st.signed="Accepted by Dr. Patel at "+now();addLog(`Dr. Patel accepted "${p.fair[0][0]}".`);out()});
+  $("ovr").addEventListener("click",()=>{$("ovrBox").hidden=false;$("why").focus()});
+  $("ovrSave").addEventListener("click",()=>{const w=$("why").value.trim();
+   if(!w){$("ovrErr").textContent="Enter a reason first.";return}
+   st.signed="Overridden by Dr. Patel at "+now();addLog(`Dr. Patel overrode the suggestion: ${w}`);out()});
+  $("why")&&$("why").addEventListener("input",()=>{$("ovrErr").textContent=""});
+ }
+}
+patient();
+}
+</script>
+</body>
+</html>
